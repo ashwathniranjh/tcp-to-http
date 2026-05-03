@@ -21,13 +21,16 @@ func getLinesChannel(f io.ReadCloser) <-chan string {
 				break
 			}
 			data = data[:n]
-			if i := bytes.IndexByte(data, '\n'); i != -1 {
-				str += string(data[:i])
-				data = data[i+1:]
-				out <- str
-				str = ""
-			} else {
-				str += string(data)
+			for {
+				if i := bytes.IndexByte(data, '\n'); i != -1 {
+					str += string(data[:i])
+					out <- str
+					str = ""
+					data = data[i+1:]
+				} else {
+					str += string(data)
+					break
+				}
 			}
 		}
 		if len(str) != 0 {
