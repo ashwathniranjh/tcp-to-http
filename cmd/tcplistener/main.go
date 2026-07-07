@@ -26,5 +26,7 @@ func main() {
 		fmt.Printf("- Version: %s\n", r.RequestLine.HttpVersion)
 		fmt.Printf("Headers:\n")
 		r.Headers.PrintAll()
+		fmt.Printf("Body:\n")
+		fmt.Printf("%s\n", r.Body)
 	}
 }

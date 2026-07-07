@@ -64,11 +64,17 @@ func TestRequestLineHeaders(t *testing.T) {
 		numBytesPerRead: 3,
 	}
 	r, err := RequestFromReader(reader)
+	host, ok1 := r.Headers.Get("host")
+	userAgent, ok2 := r.Headers.Get("user-agent")
+	accept, ok3 := r.Headers.Get("accept")
+	assert.True(t, ok1)
+	assert.True(t, ok2)
+	assert.True(t, ok3)
 	require.NoError(t, err)
 	require.NotNil(t, r)
-	assert.Equal(t, "localhost:42069", r.Headers.Get("host"))
-	assert.Equal(t, "curl/7.81.0", r.Headers.Get("user-agent"))
-	assert.Equal(t, "*/*", r.Headers.Get("accept"))
+	assert.Equal(t, "localhost:42069", host)
+	assert.Equal(t, "curl/7.81.0", userAgent)
+	assert.Equal(t, "*/*", accept)
 
 	// Test: Empty Headers
 	reader = &chunkReader{
@@ -96,7 +102,9 @@ func TestRequestLineHeaders(t *testing.T) {
 	r, err = RequestFromReader(reader)
 	require.NoError(t, err)
 	require.NotNil(t, r)
-	assert.Equal(t, "A,B", r.Headers.Get("set-person"))
+	setPerson, ok4 := r.Headers.Get("set-person")
+	assert.True(t, ok4)
+	assert.Equal(t, "A,B", setPerson)
 
 	// Test: Case Insensitive Headers
 	reader = &chunkReader{
@@ -106,12 +114,46 @@ func TestRequestLineHeaders(t *testing.T) {
 	r, err = RequestFromReader(reader)
 	require.NoError(t, err)
 	require.NotNil(t, r)
-	assert.Equal(t, "localhost:42069", r.Headers.Get("host"))
-	assert.Equal(t, "curl/7.81.0", r.Headers.Get("user-agent"))
+	host, ok1 = r.Headers.Get("host")
+	userAgent, ok2 = r.Headers.Get("user-agent")
+
+	assert.True(t, ok1)
+	assert.True(t, ok2)
+
+	assert.Equal(t, "localhost:42069", host)
+	assert.Equal(t, "curl/7.81.0", userAgent)
 
 	// Test: Missing End of Headers
 	reader = &chunkReader{
 		data:            "GET / HTTP/1.1\r\nHost: localhost:42069\r\n",
+		numBytesPerRead: 3,
+	}
+	r, err = RequestFromReader(reader)
+	require.Error(t, err)
+}
+
+func TestRequestBody(t *testing.T) {
+	// Test: Standard Body
+	reader := &chunkReader{
+		data: "POST /submit HTTP/1.1\r\n" +
+			"Host: localhost:42069\r\n" +
+			"Content-Length: 13\r\n" +
+			"\r\n" +
+			"hello world!\n",
+		numBytesPerRead: 3,
+	}
+	r, err := RequestFromReader(reader)
+	require.NoError(t, err)
+	require.NotNil(t, r)
+	assert.Equal(t, "hello world!\n", string(r.Body))
+
+	// Test: Body shorter than reported content length
+	reader = &chunkReader{
+		data: "POST /submit HTTP/1.1\r\n" +
+			"Host: localhost:42069\r\n" +
+			"Content-Length: 20\r\n" +
+			"\r\n" +
+			"partial content",
 		numBytesPerRead: 3,
 	}
 	r, err = RequestFromReader(reader)

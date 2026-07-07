@@ -13,10 +13,16 @@ func TestHeaderparse(t *testing.T) {
 	n, done, err := headers.Parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
-	assert.Equal(t, "localhost:42069", headers.Get("HOST"))
-	assert.Equal(t, "Barbar", headers.Get("FooFoo"))
-	assert.Equal(t, "", headers.Get("MissingKey"))
-	assert.Equal(t, 47, n)
+	host, ok1 := headers.Get("HOST")
+	foofoo, ok2 := headers.Get("FooFoo")
+	missingkey, ok3 := headers.Get("MissingKey")
+	assert.True(t, ok1)
+	assert.True(t, ok2)
+	assert.False(t, ok3)
+	assert.Equal(t, "localhost:42069", host)
+	assert.Equal(t, "Barbar", foofoo)
+	assert.Equal(t, "", missingkey)
+	assert.Equal(t, 49, n)
 	assert.True(t, done)
 
 	// Test: Invalid spacing header
@@ -32,7 +38,13 @@ func TestHeaderparse(t *testing.T) {
 	n, done, err = headers.Parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
-	assert.Equal(t, "localhost:42069", headers.Get("HOST"))
-	assert.Equal(t, "lane-loves-go,prime-loves-zig,tj-loves-ocaml", headers.Get("Set-Person"))
+	host, ok1 = headers.Get("HOST")
+	setperson, ok2 := headers.Get("Set-Person")
+
+	assert.True(t, ok1)
+	assert.True(t, ok2)
+
+	assert.Equal(t, "localhost:42069", host)
+	assert.Equal(t, "lane-loves-go,prime-loves-zig,tj-loves-ocaml", setperson)
 	assert.True(t, done)
 }

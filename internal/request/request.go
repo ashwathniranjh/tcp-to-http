@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"strconv"
 
 	"github.com/ashwathniranjh/tcp-to-http/internal/headers"
 )
@@ -15,6 +16,7 @@ const (
 	StateHeaders parserState = "headers"
 	StateDone    parserState = "done"
 	StateError   parserState = "error"
+	StateBody    parserState = "body"
 )
 
 type RequestLine struct {
@@ -26,7 +28,7 @@ type RequestLine struct {
 type Request struct {
 	RequestLine RequestLine
 	Headers     *headers.Headers
-	Body        []byte
+	Body        string
 	state       parserState
 }
 
@@ -34,7 +36,22 @@ func newRequest() *Request {
 	return &Request{
 		state:   StateInit,
 		Headers: headers.NewHeaders(),
+		Body:    "",
 	}
+}
+
+func getInt(headers headers.Headers, name string, defaultVal int) int {
+	valueStr, exists := headers.Get(name)
+	if !exists {
+		return defaultVal
+	}
+	value, err := strconv.Atoi(valueStr)
+
+	if err != nil {
+		return defaultVal
+	}
+
+	return value
 }
 
 var ERROR_MALFORMED_REQUEST_LINE = fmt.Errorf("malformed request-line")
@@ -69,16 +86,23 @@ func parseRequestLine(b []byte) (*RequestLine, int, error) {
 	return rl, readLen, nil
 }
 
+func (r *Request) hasBody() bool {
+	length := getInt(*r.Headers, "content-length", 0)
+	return length > 0
+}
+
 func (r *Request) parse(data []byte) (int, error) {
 	read := 0
 outer:
 	for {
 		currentData := data[read:]
+		if len(currentData) == 0 {
+			break outer
+		}
 		switch r.state {
 		case StateError:
 			return 0, ERROR_REQUEST_IN_ERROR_STATE
 		case StateInit:
-			fmt.Println("Request Line")
 			rl, n, err := parseRequestLine(currentData)
 			if err != nil {
 				return 0, err
@@ -90,14 +114,18 @@ outer:
 			read += n
 			r.state = StateHeaders
 		case StateHeaders:
-			fmt.Println("Headers")
 			n, done, err := r.Headers.Parse(currentData)
 
 			if done {
-				r.state = StateDone
+				if r.hasBody() {
+					r.state = StateBody
+				} else {
+					r.state = StateDone
+				}
 			}
 
 			if err != nil {
+				r.state = StateError
 				return 0, err
 			}
 
@@ -105,6 +133,17 @@ outer:
 				break outer
 			}
 			read += n
+		case StateBody:
+			length := getInt(*r.Headers, "content-length", 0)
+			if length == 0 {
+				panic("chunked not implemented")
+			}
+			remaining := min(length-len(r.Body), len(currentData))
+			r.Body += string(currentData[:remaining])
+			read += remaining
+			if len(r.Body) == length {
+				r.state = StateDone
+			}
 		case StateDone:
 			break outer
 		default:
