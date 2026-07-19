@@ -71,6 +71,13 @@ func main() {
 		} else if req.RequestLine.RequestTarget == "/myproblem" {
 			body = respond500()
 			status = response.StatusIntServErr
+		} else if req.RequestLine.RequestTarget == "/video" {
+			f, _ := os.ReadFile("assets/vim.mp4")
+			h.Replace("Content-Type", "video/mp4")
+			h.Replace("Content-Length", fmt.Sprintf("%d", len(f)))
+			w.WriteStatusLine(response.StatusOk)
+			w.WriteHeaders(h)
+			w.WriteBody(f)
 		} else if strings.HasPrefix(req.RequestLine.RequestTarget, "/httpbin/") {
 			target := req.RequestLine.RequestTarget
 			res, err := http.Get("https://httpbin.org/" + target[len("/httpbin/"):])
@@ -95,7 +102,6 @@ func main() {
 					fullBody = append(fullBody, data[:n]...)
 					w.WriteBody([]byte(fmt.Sprintf("%x\r\n", n)))
 					w.WriteBody(data[:n])
-					w.WriteBody([]byte("\r\n"))
 				}
 				w.WriteBody([]byte("0\r\n\r\n"))
 				tailers := headers.NewHeaders()
@@ -111,6 +117,7 @@ func main() {
 		h.Replace("Content-length", fmt.Sprintf("%d", len(body)))
 		w.WriteStatusLine(status)
 		w.WriteHeaders(h)
+		w.WriteBody([]byte("\r\n"))
 		w.WriteBody(body)
 	})
 	if err != nil {

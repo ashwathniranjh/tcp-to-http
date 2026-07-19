@@ -87,6 +87,7 @@ func (w *Writer) WriteHeaders(headers headers.Headers) error {
 		headerLine := n + ": " + v + "\r\n"
 		w.writer.Write([]byte(headerLine))
 	})
+	w.writer.Write([]byte("\r\n"))
 	return nil
 }
 func (w *Writer) WriteBody(p []byte) (int, error) {
