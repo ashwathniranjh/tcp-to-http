@@ -51,6 +51,12 @@ func NewHeaders() *Headers {
 	}
 }
 
+func (h *Headers) ForEach(cb func(n, v string)) {
+	for n, v := range h.headers {
+		cb(n, v)
+	}
+}
+
 func (h *Headers) PrintAll() {
 	for key, value := range h.headers {
 		fmt.Printf("- %s: %s\n", key, value)
@@ -60,6 +66,11 @@ func (h *Headers) PrintAll() {
 func (h *Headers) Get(name string) (string, bool) {
 	str, ok := h.headers[strings.ToLower(name)]
 	return str, ok
+}
+
+func (h *Headers) Replace(name, value string) {
+	headerName := strings.ToLower(name)
+	h.headers[headerName] = value
 }
 
 func (h *Headers) Set(name, value string) {
