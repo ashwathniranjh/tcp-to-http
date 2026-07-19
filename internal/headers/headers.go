@@ -73,6 +73,11 @@ func (h *Headers) Replace(name, value string) {
 	h.headers[headerName] = value
 }
 
+func (h *Headers) Delete(name string) {
+	headerName := strings.ToLower(name)
+	delete(h.headers, headerName)
+}
+
 func (h *Headers) Set(name, value string) {
 	headerName := strings.ToLower(name)
 	if v, ok := h.headers[headerName]; ok {
